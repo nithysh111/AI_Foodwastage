@@ -67,15 +67,32 @@ export interface MealConsumption {
 
 export interface MealPrediction {
   meal_type: string
-  predicted_meals: number
+  predicted_meals: number | null
+  expected_presence?: number | null
+  error?: string | null
 }
 
 export interface PredictionResponse {
   date: string
   predictions: MealPrediction[]
   total_predicted_meals: number
-  demo_data_used: boolean
-  message?: string
+  demo_data_used?: boolean
+  message?: string | null
+  scenario?: string | null
+  scenario_name?: string | null
+  total_students?: number | null
+  active_hostel_students?: number | null
+  debug?: {
+    selected_date?: string
+    detected_scenario?: string
+    total_students?: number
+    active_hostel_students?: number
+    breakfast_expected_presence?: number
+    lunch_expected_presence?: number
+    dinner_expected_presence?: number
+    model_input_shape?: number[]
+    prediction_output_shape?: number[]
+  } | null
 }
 
 export interface PredictionRecord {
@@ -93,6 +110,78 @@ export interface DashboardStats {
   approved_leave: number
   todays_predicted_meals: number
   demo_mode: boolean
+  total_students?: number | null
+  students_inside?: number | null
+  students_on_leave?: number | null
+  breakfast_presence?: number | null
+  lunch_presence?: number | null
+  dinner_presence?: number | null
+  simulated_data?: boolean
+  simulation_source?: string | null
+  active_scenario?: string | null
+}
+
+export interface DemoScenario {
+  id: string
+  name: string
+  description: string
+}
+
+export interface CalendarPreview {
+  date: string
+  day_of_week: number
+  day_of_week_name: string
+  day_of_month: number
+  month: number
+  week_of_year: number
+  is_weekend: number
+  is_holiday: number
+  is_festival: number
+  is_vacation: number
+  is_working_day: number
+  semester: string
+  scenario: string
+  scenario_id: string
+  scenario_name: string
+  description?: string
+  leave_rate?: number
+  meal_presence?: Record<string, number>
+}
+
+export interface DemoSimulationResult {
+  scenario_id: string
+  scenario_name: string
+  scenario?: string
+  date: string
+  source: string
+  total_students: number
+  active_hostel_students: number
+  students_inside: number
+  students_on_leave: number
+  breakfast_presence: number
+  lunch_presence: number
+  dinner_presence: number
+  breakfast_expected_presence?: number
+  lunch_expected_presence?: number
+  dinner_expected_presence?: number
+  simulated_data: boolean
+  calendar?: CalendarPreview
+  debug?: Record<string, unknown>
+}
+
+export interface DemoSimulationStatus {
+  simulated_data: boolean
+  source?: string | null
+  date?: string | null
+  total_students?: number | null
+  active_hostel_students?: number | null
+  students_inside?: number | null
+  students_on_leave?: number | null
+  breakfast_presence?: number | null
+  lunch_presence?: number | null
+  dinner_presence?: number | null
+  scenario_id?: string | null
+  scenario_name?: string | null
 }
 
 export interface AnalyticsPoint {

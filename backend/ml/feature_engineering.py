@@ -227,16 +227,21 @@ def _consumption_rate_features(db: Session, before_date: date, meal_type: str) -
 
 
 def _calendar_features(on_date: date) -> dict[str, float | int]:
-    dt = pd.Timestamp(on_date)
-    return {
-        "year": on_date.year,
-        "month": on_date.month,
-        "day": on_date.day,
-        "day_of_week": on_date.weekday(),
-        "week_of_year": int(dt.isocalendar().week),
-        "day_of_year": int(dt.dayofyear),
-        "is_weekend": 1 if on_date.weekday() >= 5 else 0,
-    }
+    try:
+        from calendar_service import calendar_features_for_date
+
+        return calendar_features_for_date(on_date)
+    except (ValueError, FileNotFoundError):
+        dt = pd.Timestamp(on_date)
+        return {
+            "year": on_date.year,
+            "month": on_date.month,
+            "day": on_date.day,
+            "day_of_week": on_date.weekday(),
+            "week_of_year": int(dt.isocalendar().week),
+            "day_of_year": int(dt.dayofyear),
+            "is_weekend": 1 if on_date.weekday() >= 5 else 0,
+        }
 
 
 def build_features_from_db(db: Session, on_date: date, meal_type: str) -> dict[str, float | int]:
@@ -304,6 +309,11 @@ def build_features_from_demo(on_date: date, meal_type: str) -> dict[str, float |
 
 
 def build_features(db: Session, on_date: date, meal_type: str) -> tuple[dict[str, float | int], bool]:
+    from demo_simulator import has_simulated_data
+
+    if has_simulated_data(db, on_date):
+        return build_features_from_db(db, on_date, meal_type), False
+
     demo_row = _demo_row_for_date_meal(on_date, meal_type)
     if demo_row is not None and DEMO_MODE:
         feature_cols = [

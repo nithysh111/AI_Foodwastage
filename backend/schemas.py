@@ -1,5 +1,6 @@
 from datetime import date, datetime
-from typing import Any
+import datetime as dt
+from typing import Any, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -83,7 +84,9 @@ class MealConsumptionResponse(BaseModel):
 
 class MealPredictionItem(BaseModel):
     meal_type: str
-    predicted_meals: int
+    predicted_meals: int | None = None
+    expected_presence: int | None = None
+    error: str | None = None
 
 
 class PredictionRequest(BaseModel):
@@ -96,6 +99,11 @@ class PredictionResponse(BaseModel):
     total_predicted_meals: int
     demo_data_used: bool = False
     message: str | None = None
+    scenario: str | None = None
+    scenario_name: str | None = None
+    total_students: int | None = None
+    active_hostel_students: int | None = None
+    debug: dict[str, Any] | None = None
 
 
 class PredictionRecordResponse(BaseModel):
@@ -149,6 +157,15 @@ class DashboardStats(BaseModel):
     approved_leave: int
     todays_predicted_meals: int
     demo_mode: bool
+    total_students: int | None = None
+    students_inside: int | None = None
+    students_on_leave: int | None = None
+    breakfast_presence: int | None = None
+    lunch_presence: int | None = None
+    dinner_presence: int | None = None
+    simulated_data: bool = False
+    simulation_source: str | None = None
+    active_scenario: str | None = None
 
 
 class FeatureImportanceItem(BaseModel):
@@ -185,6 +202,32 @@ class PredictionPerformanceItem(BaseModel):
     absolute_error: float | None
     percentage_error: float | None
     direction: str | None
+
+
+class ApplyScenarioRequest(BaseModel):
+    date: dt.date
+    scenario_id: str | None = None
+
+
+class DemoScenarioInfo(BaseModel):
+    id: str
+    name: str
+    description: str
+
+
+class DemoSimulationStatus(BaseModel):
+    simulated_data: bool = False
+    source: str | None = None
+    date: str | None = None
+    total_students: int | None = None
+    active_hostel_students: int | None = None
+    students_inside: int | None = None
+    students_on_leave: int | None = None
+    breakfast_presence: int | None = None
+    lunch_presence: int | None = None
+    dinner_presence: int | None = None
+    scenario_id: str | None = None
+    scenario_name: str | None = None
 
 
 class PredictionPerformanceSummary(BaseModel):

@@ -2,9 +2,10 @@ interface TopbarProps {
   database: boolean
   modelLoaded: boolean
   demoMode: boolean
+  simulatedData?: boolean
 }
 
-export default function Topbar({ database, modelLoaded, demoMode }: TopbarProps) {
+export default function Topbar({ database, modelLoaded, demoMode, simulatedData }: TopbarProps) {
   return (
     <header className="flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
       <div>
@@ -12,7 +13,12 @@ export default function Topbar({ database, modelLoaded, demoMode }: TopbarProps)
         <p className="text-sm text-slate-500">Predict Smarter. Prepare Better. Waste Less.</p>
       </div>
       <div className="flex items-center gap-4">
-        {demoMode && <span className="badge-demo">Demo Data</span>}
+        {simulatedData && (
+          <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-semibold text-emerald-800">
+            🟢 DEMO MODE — Simulated hostel data
+          </span>
+        )}
+        {demoMode && !simulatedData && <span className="badge-demo">Demo Data</span>}
         <StatusPill label="Database" ok={database} />
         <StatusPill label="Model" ok={modelLoaded} />
       </div>

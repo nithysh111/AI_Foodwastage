@@ -27,6 +27,9 @@ MODEL_FILE = MODEL_DIR / "final_xgboost_model.json"
 FEATURE_NAMES_FILE = MODEL_DIR / "feature_names.pkl"
 METRICS_FILE = MODEL_DIR / "metrics.json"
 MODEL_READY_DATASET = MODEL_DIR / "model_ready_dataset.csv"
+CALENDAR_RAW_FILE = DATA_DIR / "calendar_raw.csv"
+STUDENT_MASTER_FILE = DATA_DIR / "student_master.csv"
+STUDENT_MASTER_COUNT = 1642
 
 MEAL_TYPES = ["BREAKFAST", "LUNCH", "DINNER"]
 MEAL_TYPE_ENCODING = {"BREAKFAST": 0, "LUNCH": 1, "DINNER": 2}

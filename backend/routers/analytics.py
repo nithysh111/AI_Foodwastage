@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 import models
 from config import DEMO_MODE
 from database import get_db
+from demo_simulator import get_simulation_status
 from schemas import AnalyticsDemandPoint, DashboardStats, PredictionPerformanceItem, PredictionPerformanceSummary
 
 router = APIRouter(prefix="/api/analytics", tags=["analytics"])
@@ -32,12 +33,37 @@ def dashboard_stats(on_date: date | None = None, db: Session = Depends(get_db)):
     preds = crud.get_predictions(db, on_date=target)
     total_pred = int(sum(p.predicted_meals for p in preds)) if preds else 0
 
+    sim = get_simulation_status(db, target)
+
+    breakfast_presence = lunch_presence = dinner_presence = None
+    if sim:
+        for row in attendance:
+            if sim.get("simulated_data") and not row.student_id.startswith("DEMO-"):
+                continue
+        breakfast_presence = sim.get("breakfast_presence")
+        lunch_presence = sim.get("lunch_presence")
+        dinner_presence = sim.get("dinner_presence")
+
+    if sim and sim.get("simulated_data"):
+        active = sim.get("active_hostel_students", active)
+        leave = sim.get("students_on_leave", leave)
+        expected = (breakfast_presence or 0) + (lunch_presence or 0) + (dinner_presence or 0)
+
     return DashboardStats(
         active_hostel_students=active,
         expected_meal_attendance=expected,
         approved_leave=leave,
         todays_predicted_meals=total_pred,
         demo_mode=DEMO_MODE,
+        total_students=sim.get("total_students") if sim else None,
+        students_inside=sim.get("students_inside") if sim else None,
+        students_on_leave=sim.get("students_on_leave") if sim else None,
+        breakfast_presence=breakfast_presence,
+        lunch_presence=lunch_presence,
+        dinner_presence=dinner_presence,
+        simulated_data=bool(sim and sim.get("simulated_data")),
+        simulation_source=sim.get("source") if sim else None,
+        active_scenario=sim.get("scenario_name") if sim else None,
     )
 
 

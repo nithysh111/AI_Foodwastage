@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell } from 'recharts'
 import ChartCard from '../components/ChartCard'
 import LoadingState from '../components/LoadingState'
@@ -10,16 +11,25 @@ const MEAL_COLORS = ['#f59e0b', '#10b981', '#6366f1']
 
 export default function Dashboard() {
   const today = new Date().toISOString().slice(0, 10)
-  const { data: stats, loading: statsLoading } = useApi(() => api.dashboard(today), [today])
-  const { data: predictions } = useApi(() => api.predictions(today), [today])
+  const { data: stats, loading: statsLoading, reload: reloadStats } = useApi(() => api.dashboard(today), [today])
+  const { data: predictions, reload: reloadPreds } = useApi(() => api.generatePrediction(today), [today])
   const { data: demand } = useApi(() => api.demand(), [])
   const { data: wastage } = useApi(() => api.wastage(), [])
   const { data: perf } = useApi(() => api.predictionPerformance(), [])
 
+  useEffect(() => {
+    const onFocus = () => {
+      reloadStats()
+      reloadPreds()
+    }
+    window.addEventListener('focus', onFocus)
+    return () => window.removeEventListener('focus', onFocus)
+  }, [reloadStats, reloadPreds])
+
   if (statsLoading) return <LoadingState />
 
-  const predMap = Object.fromEntries((predictions || []).map((p) => [p.meal_type, p.predicted_meals]))
-  const total = (predictions || []).reduce((s, p) => s + p.predicted_meals, 0)
+  const predMap = Object.fromEntries((predictions?.predictions || []).map((p) => [p.meal_type, p.predicted_meals]))
+  const total = predictions?.total_predicted_meals ?? 0
 
   const trendData = (demand || []).slice(-30).reduce<Record<string, number>>((acc, d) => {
     acc[d.date] = (acc[d.date] || 0) + d.value
@@ -50,15 +60,31 @@ export default function Dashboard() {
       <div>
         <h1 className="text-2xl font-bold">AI Hostel Food Demand Forecasting</h1>
         <p className="text-slate-500">Predict Smarter. Prepare Better. Waste Less.</p>
-        {stats?.demo_mode && <p className="mt-2 text-sm text-amber-700">Operating in DEMO MODE — not connected to live hostel systems.</p>}
+        {stats?.simulated_data && (
+          <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-800">
+            🟢 DEMO MODE — Simulated hostel data
+            {stats.active_scenario ? ` · Scenario: ${stats.active_scenario}` : ''}
+          </p>
+        )}
+        {stats?.demo_mode && !stats?.simulated_data && (
+          <p className="mt-2 text-sm text-amber-700">Operating in DEMO MODE — use Demo Simulator to inject scenario data.</p>
+        )}
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <StatCard title="Total Students" value={stats?.total_students ?? stats?.active_hostel_students ?? 0} />
+        <StatCard title="Students Inside" value={stats?.students_inside ?? stats?.active_hostel_students ?? 0} />
+        <StatCard title="Students on Leave" value={stats?.students_on_leave ?? stats?.approved_leave ?? 0} />
         <StatCard title="Active Hostel Students" value={stats?.active_hostel_students ?? 0} />
-        <StatCard title="Expected Meal Attendance" value={stats?.expected_meal_attendance ?? 0} />
-        <StatCard title="Approved Leave" value={stats?.approved_leave ?? 0} />
-        <StatCard title="Today's Predicted Meals" value={stats?.todays_predicted_meals ?? total} />
       </div>
+
+      {stats?.simulated_data && (
+        <div className="grid gap-4 md:grid-cols-3">
+          <StatCard title="Breakfast Presence" value={stats.breakfast_presence ?? 0} />
+          <StatCard title="Lunch Presence" value={stats.lunch_presence ?? 0} />
+          <StatCard title="Dinner Presence" value={stats.dinner_presence ?? 0} />
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-3">
         {['BREAKFAST', 'LUNCH', 'DINNER'].map((m) => (
@@ -70,6 +96,17 @@ export default function Dashboard() {
         <p className="text-sm text-slate-600">Total predicted meals today</p>
         <p className="text-4xl font-bold text-brand-700">{total || stats?.todays_predicted_meals || 0}</p>
       </div>
+
+      {(total > 0 || stats?.todays_predicted_meals) && (
+        <div className="card space-y-2">
+          <h3 className="font-semibold">Kitchen Preparation Recommendation</h3>
+          {['BREAKFAST', 'LUNCH', 'DINNER'].map((m) => (
+            <p key={m} className="text-slate-700">
+              {m} → Prepare approximately <strong>{Math.round(predMap[m] || 0)}</strong> meals
+            </p>
+          ))}
+        </div>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-2">
         <ChartCard title="Demand Trend">
